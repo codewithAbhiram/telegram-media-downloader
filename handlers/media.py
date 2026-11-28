@@ -1,3 +1,4 @@
+import html
 import logging
 import uuid
 from typing import Dict, List
@@ -178,10 +179,10 @@ async def process_youtube_url(message: Message, url: str):
             await status_msg.edit_text("❌ Could not retrieve video information. Please ensure the link is public and valid.")
             return
 
-        title = info.get("title", "YouTube Media")
+        title = html.escape(info.get("title", "YouTube Media"))
         duration_sec = info.get("duration")
         duration_str = format_duration(duration_sec)
-        uploader = info.get("uploader", "Unknown")
+        uploader = html.escape(info.get("uploader", "Unknown"))
 
         yt_id = extract_youtube_id(url)
         identifier = yt_id if yt_id else get_short_id(url)
