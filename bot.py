@@ -1,6 +1,8 @@
 import asyncio
 import logging
+import os
 import sys
+from aiohttp import web
 from aiogram import Bot, Dispatcher
 from aiogram.client.default import DefaultBotProperties
 from aiogram.client.session.aiohttp import AiohttpSession
@@ -20,6 +22,29 @@ logging.basicConfig(
     ]
 )
 logger = logging.getLogger("telegram_media_downloader")
+
+
+async def start_health_server():
+    """Start lightweight web server for Render / Cloud health checks."""
+    port_str = os.getenv("PORT")
+    if not port_str:
+        return None
+
+    port = int(port_str)
+    app = web.Application()
+
+    async def health_handler(request):
+        return web.Response(text="Telegram Media Downloader Bot is running OK!\n")
+
+    app.router.add_get("/", health_handler)
+    app.router.add_get("/health", health_handler)
+
+    runner = web.AppRunner(app)
+    await runner.setup()
+    site = web.TCPSite(runner, "0.0.0.0", port)
+    await site.start()
+    logger.info(f"Health check server listening on port {port}")
+    return runner
 
 
 async def set_commands(bot: Bot):
@@ -59,6 +84,9 @@ async def main():
     # Set commands menu
     await set_commands(bot)
 
+    # Start health server for Render if PORT is provided
+    health_runner = await start_health_server()
+
     # Start long polling
     try:
         # Drop pending updates to avoid processing backlog
@@ -68,6 +96,8 @@ async def main():
         logger.info("Bot is ready and listening for incoming links!")
         await dp.start_polling(bot)
     finally:
+        if health_runner:
+            await health_runner.cleanup()
         await bot.session.close()
         logger.info("Bot stopped.")
 
