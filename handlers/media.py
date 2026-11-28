@@ -28,6 +28,9 @@ logger = logging.getLogger(__name__)
 router = Router(name="media_router")
 downloader = MediaDownloader()
 
+# Cache for URLs to avoid exceeding Telegram's 64-byte callback_data limit
+URL_CACHE: Dict[str, str] = {}
+
 def build_youtube_keyboard(info: dict, identifier: str) -> tuple[InlineKeyboardMarkup, str]:
     """Inspect video formats and build quality buttons."""
     formats = info.get("formats", [])
@@ -360,7 +363,6 @@ async def process_instagram_url(message: Message, url: str):
                 )
         else:
             # Multi-item Carousel: Send as Album (Media Group)
-            # Telegram accepts batches of 2-10 items per album
             chunk_size = 10
             for i in range(0, total, chunk_size):
                 chunk = items[i:i + chunk_size]
