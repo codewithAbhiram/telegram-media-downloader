@@ -1,0 +1,10 @@
+services:
+  telegram-downloader-bot:
+    build: .
+    container_name: telegram_media_downloader
+    restart: unless-stopped
+    env_file:
+      - .env
+    volumes:
+      - ./downloads:/app/downloads
+      - ./cookies.txt:/app/cookies.txt:ro
